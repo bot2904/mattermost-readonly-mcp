@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "featureId": "feat_library_f8bf0b65a1",
+  "title": "Node source src",
+  "summary": "Node/TypeScript source group src with 6 files.",
+  "kind": "library",
+  "source": "node-source-group",
+  "confidence": "medium",
+  "entrypoints": [
+    {
+      "path": "package.json",
+      "symbol": "src",
+      "route": null,
+      "command": null
+    }
+  ],
+  "ownedFiles": [
+    {
+      "path": "src/auth.js",
+      "reason": "source group src"
+    },
+    {
+      "path": "src/config.js",
+      "reason": "source group src"
+    },
+    {
+      "path": "src/http.js",
+      "reason": "source group src"
+    },
+    {
+      "path": "src/login.js",
+      "reason": "source group src"
+    },
+    {
+      "path": "src/mattermost.js",
+      "reason": "source group src"
+    },
+    {
+      "path": "src/server.js",
+      "reason": "source group src"
+    }
+  ],
+  "contextFiles": [
+    {
+      "path": "package.json",
+      "reason": "package manifest"
+    },
+    {
+      "path": "test/http.test.js",
+      "reason": "associated test"
+    }
+  ],
+  "tests": [
+    {
+      "path": "test/http.test.js",
+      "command": "npm run test"
+    }
+  ],
+  "tags": [
+    "node",
+    "typescript",
+    "source-group",
+    "project:mattermost-readonly-mcp",
+    "project-root:."
+  ],
+  "trustBoundaries": [],
+  "status": "needs-fix",
+  "lock": null,
+  "findingIds": [
+    "fnd_sig-feat-library-f8bf0b65a1-ec01_cb25a72905",
+    "fnd_sig-feat-library-f8bf0b65a1-7672_6dd1cd85ef",
+    "fnd_sig-feat-library-f8bf0b65a1-1248_5900eedd21",
+    "fnd_sig-feat-library-f8bf0b65a1-7acc_9c80e9889a"
+  ],
+  "patchAttemptIds": [],
+  "analysisHistory": [
+    {
+      "runId": "20261209T122711-270b2d",
+      "kind": "review",
+      "summary": "4 finding(s); prompt=42920 bytes; approxTokens=10730; includedFiles=8; omittedFiles=0",
+      "provider": "codex",
+      "model": null,
+      "reasoningEffort": null,
+      "createdAt": "2026-12-09T12:27:58.112Z"
+    }
+  ],
+  "createdAt": "2026-12-09T12:26:18.183Z",
+  "updatedAt": "2026-12-09T12:27:58.112Z"
+}

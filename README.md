@@ -100,6 +100,8 @@ To switch from `MM_TOKEN` to SAML, unset `MM_TOKEN` on the server and restart it
 
 If a tool reports that the **saved SSO session expired or was revoked**, the server operator should run the login command as the same service user (or in the running container) and then retry the tool. There is no need to restart MCP or change `MCP_AUTH_TOKEN`. If the tool instead reports that **`MM_TOKEN` was rejected**, replace the upstream bot token or PAT and restart the service. An HTTP `401` from the MCP endpoint itself (rather than a tool error) means the client should check its `MCP_AUTH_TOKEN`.
 
+If SAML login repeatedly reports that the local state is busy, a process may have exited during a challenge update. Stop the MCP server and all login commands that share the state directory before removing the empty `.pending-lock` directory for the affected origin. Then restart the server and retry sign-in. Do not remove the lock while any of those processes are running.
+
 ## Scope and testing
 
 All content calls are GETs to fixed REST endpoints. The desktop-token POST is only in the local login command, not exposed to MCP. Channel reads are checked before the request. Thread reads resolve the post first, check its channel before fetching the thread, and verify that the response contains only posts from that channel and thread. The server does not expose search, files, raw API requests, status changes, or mark-as-read operations. It omits arbitrary post metadata and truncates long messages.

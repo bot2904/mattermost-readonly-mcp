@@ -1,8 +1,10 @@
 import {createHash, randomBytes, timingSafeEqual} from 'node:crypto';
-import {lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 const challengeTimeoutMs = 15 * 60 * 1000;
+const pendingLockWaitMs = 1000;
+const lockSleep = new Int32Array(new SharedArrayBuffer(4));
 const clientTokenPattern = /^[a-f0-9]{64}$/;
 const serverTokenPattern = /^[A-Za-z0-9]{64}$/;
 const sessionTokenPattern = /^[A-Za-z0-9._~+/-]+=*$/;
@@ -55,12 +57,41 @@ export class LoginState {
       Number.isFinite(value.expiresAt) && value.expiresAt > this.now() ? value : null;
   }
 
-  begin() {
-    let pending = this.pending();
-    if (!pending) {
-      pending = {clientToken: randomBytes(32).toString('hex'), expiresAt: this.now() + challengeTimeoutMs};
-      this.write('pending.json', JSON.stringify(pending));
+  #withPendingLock(action) {
+    mkdirSync(this.dir, {recursive: true, mode: 0o700});
+    this.checkPrivate(this.dir, true);
+    const lock = join(this.dir, '.pending-lock');
+    const deadline = performance.now() + pendingLockWaitMs;
+    for (;;) {
+      try {
+        mkdirSync(lock, {mode: 0o700});
+        break;
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+        const remaining = deadline - performance.now();
+        // Never steal a lock: a slow owner could still be changing the challenge.
+        if (remaining <= 0) {
+          throw new Error('Mattermost login state is busy. Retry shortly. If it stays locked, stop the server and ' +
+            'login commands using this state before removing .pending-lock from the origin state directory.');
+        }
+        Atomics.wait(lockSleep, 0, 0, Math.min(10, remaining));
+      }
     }
+    try {
+      return action();
+    } finally {
+      rmdirSync(lock);
+    }
+  }
+
+  begin() {
+    const pending = this.#withPendingLock(() => {
+      const existing = this.pending();
+      if (existing) return existing;
+      const fresh = {clientToken: randomBytes(32).toString('hex'), expiresAt: this.now() + challengeTimeoutMs};
+      this.write('pending.json', JSON.stringify(fresh));
+      return fresh;
+    });
     const url = new URL('/login/sso/saml', this.origin);
     url.searchParams.set('desktop_token', pending.clientToken);
     return url.href;
@@ -73,11 +104,14 @@ export class LoginState {
   }
 
   async complete(callback, exchange) {
-    const pending = this.pending();
-    if (!pending) throw new Error('No current login request. Start again with npm run login.');
-    const serverToken = parseCallback(callback, this.origin, pending.clientToken);
-    // Consume this local attempt before exchanging it, even if it fails.
-    rmSync(join(this.dir, 'pending.json'));
+    const serverToken = this.#withPendingLock(() => {
+      const pending = this.pending();
+      if (!pending) throw new Error('No current login request. Start again with npm run login.');
+      const token = parseCallback(callback, this.origin, pending.clientToken);
+      // Consume this local attempt before exchanging it, even if it fails.
+      rmSync(join(this.dir, 'pending.json'));
+      return token;
+    });
     const session = await exchange(serverToken);
     if (typeof session !== 'string' || !sessionTokenPattern.test(session)) {
       throw new Error('Mattermost did not return a usable session token.');

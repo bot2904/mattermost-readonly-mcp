@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "findingId": "fnd_sig-feat-library-f8bf0b65a1-7672_6dd1cd85ef",
+  "featureId": "feat_library_f8bf0b65a1",
+  "title": "Thread lookup reveals whether an out-of-scope post exists",
+  "category": "security",
+  "severity": "low",
+  "confidence": "high",
+  "triage": "confirmed-bug",
+  "evidence": [
+    {
+      "path": "src/mattermost.js",
+      "startLine": 105,
+      "endLine": 115,
+      "symbol": "Mattermost.get",
+      "quote": null
+    },
+    {
+      "path": "src/mattermost.js",
+      "startLine": 144,
+      "endLine": 147,
+      "symbol": "channelTools",
+      "quote": null
+    },
+    {
+      "path": "src/mattermost.js",
+      "startLine": 158,
+      "endLine": 164,
+      "symbol": "read_thread",
+      "quote": null
+    },
+    {
+      "path": "src/server.js",
+      "startLine": 14,
+      "endLine": 21,
+      "symbol": "register",
+      "quote": null
+    }
+  ],
+  "reasoning": "The tool looks up the supplied post ID with the shared Mattermost account before checking the channel allowlist. A successful lookup in a blocked channel returns the allowlist error, while Mattermost HTTP 403 and 404 return a resource-access error. The MCP wrapper forwards both messages, exposing whether the shared account could look up a post outside the configured channels.",
+  "reproduction": null,
+  "recommendation": "Give the initial thread lookup the same client-facing error for an out-of-scope channel and an unavailable post. Preserve distinct diagnostics for retryable upstream failures and expired credentials.",
+  "whyTestsDoNotAlreadyCoverThis": "The linked tests discover read_thread but only invoke list_channels.",
+  "suggestedRegressionTest": "Mock a successful lookup in a blocked channel and an unavailable post lookup. Assert that read_thread returns the same tool error in both cases and skips the thread fetch.",
+  "minimumFixScope": "Normalize the client-facing outcomes of the initial read_thread lookup and channel check.",
+  "status": "open",
+  "history": [],
+  "signature": "sig_feat-library-f8bf0b65a1_7672bbe67b",
+  "linkedPatchAttemptIds": [],
+  "createdByRunId": "20261209T122711-270b2d",
+  "createdAt": "2026-12-09T12:27:58.109Z",
+  "updatedAt": "2026-12-09T12:27:58.109Z"
+}

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "findingId": "fnd_sig-feat-library-f8bf0b65a1-ec01_cb25a72905",
+  "featureId": "feat_library_f8bf0b65a1",
+  "title": "Concurrent sign-ins can invalidate a printed URL or overwrite a newer session",
+  "category": "concurrency",
+  "severity": "medium",
+  "confidence": "high",
+  "triage": "confirmed-bug",
+  "evidence": [
+    {
+      "path": "src/auth.js",
+      "startLine": 58,
+      "endLine": 66,
+      "symbol": "LoginState.begin",
+      "quote": null
+    },
+    {
+      "path": "src/auth.js",
+      "startLine": 75,
+      "endLine": 85,
+      "symbol": "LoginState.complete",
+      "quote": null
+    },
+    {
+      "path": "src/login.js",
+      "startLine": 28,
+      "endLine": 33,
+      "symbol": null,
+      "quote": null
+    },
+    {
+      "path": "src/mattermost.js",
+      "startLine": 64,
+      "endLine": 76,
+      "symbol": "Mattermost.authRequired",
+      "quote": null
+    }
+  ],
+  "reasoning": "The MCP server and login CLI can both create a challenge in the same state directory. If both read missing or expired state before either writes, they return different sign-in URLs and the last write invalidates the other URL. Completion has a related ordering problem. It deletes the pending challenge before awaiting the exchange, so a newer attempt can finish and save its session while the older exchange is still running. The older exchange can then overwrite the newer session.",
+  "reproduction": "Pause a valid login attempt inside its token exchange. Start and complete another attempt using the same state directory, then release the first exchange. The saved session becomes the token from the first attempt.",
+  "recommendation": "Coordinate challenge creation and consumption across processes. Associate each exchange with a generation and check that generation under the same coordination mechanism before saving its session.",
+  "whyTestsDoNotAlreadyCoverThis": "The HTTP renewal test finishes each login before starting the next one and mocks an exchange that resolves immediately.",
+  "suggestedRegressionTest": "Use two LoginState instances sharing one state directory. Hold the older exchange open, complete the newer attempt, then resolve the older exchange and assert that the newer token stays saved. Separately, synchronize two processes at challenge creation and verify that both receive the same active challenge.",
+  "minimumFixScope": "Update the LoginState read-modify-write operations and session commit, then add concurrency coverage for the shared state directory.",
+  "status": "open",
+  "history": [],
+  "signature": "sig_feat-library-f8bf0b65a1_ec01e9767f",
+  "linkedPatchAttemptIds": [],
+  "createdByRunId": "20261209T122711-270b2d",
+  "createdAt": "2026-12-09T12:27:58.109Z",
+  "updatedAt": "2026-12-09T12:27:58.109Z"
+}

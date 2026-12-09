@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "findingId": "fnd_sig-feat-library-d436d7f313-ce1d_d0684a931b",
+  "featureId": "feat_library_d436d7f313",
+  "title": "Thread errors reveal whether an unapproved post is readable by the shared Mattermost account",
+  "category": "security",
+  "severity": "low",
+  "confidence": "medium",
+  "triage": "risk",
+  "evidence": [
+    {
+      "path": "src/mattermost.js",
+      "startLine": 105,
+      "endLine": 115,
+      "symbol": "Mattermost.get",
+      "quote": null
+    },
+    {
+      "path": "src/mattermost.js",
+      "startLine": 144,
+      "endLine": 164,
+      "symbol": "channelTools",
+      "quote": null
+    },
+    {
+      "path": "src/server.js",
+      "startLine": 14,
+      "endLine": 21,
+      "symbol": "createServer",
+      "quote": null
+    },
+    {
+      "path": "test/prototype.test.js",
+      "startLine": 89,
+      "endLine": 100,
+      "symbol": null,
+      "quote": null
+    }
+  ],
+  "reasoning": "An authenticated MCP client gets an allowlist error when the shared Mattermost account can read the supplied post ID in an unapproved channel. A missing or unreadable post produces a different error. Neither response includes the post content, but the distinction lets a caller who already knows a post ID learn that the shared account can read that post outside the configured channels.",
+  "reproduction": null,
+  "recommendation": "Return the same client-facing thread lookup error for missing, unreadable, and out-of-allowlist posts. Preserve the actionable messages for upstream authentication failures.",
+  "whyTestsDoNotAlreadyCoverThis": "The prototype test explicitly expects an allowlist error for the denied thread and verifies that the response omits post content. It does not compare the denied-thread response with a missing or unreadable thread response.",
+  "suggestedRegressionTest": "Use mock upstream responses for an out-of-allowlist post, a missing post, and an unreadable post. Assert that the tool returns the same error for all three and never fetches a thread payload.",
+  "minimumFixScope": "Normalize these outcomes in read_thread and update the thread denial assertions.",
+  "status": "open",
+  "history": [],
+  "signature": "sig_feat-library-d436d7f313_ce1d910308",
+  "linkedPatchAttemptIds": [],
+  "createdByRunId": "20261209T122711-270b2d",
+  "createdAt": "2026-12-09T12:27:55.996Z",
+  "updatedAt": "2026-12-09T12:27:55.996Z"
+}

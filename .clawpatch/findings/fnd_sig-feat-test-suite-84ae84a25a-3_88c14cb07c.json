@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "findingId": "fnd_sig-feat-test-suite-84ae84a25a-3_88c14cb07c",
+  "featureId": "feat_test-suite_84ae84a25a",
+  "title": "The test script can pass without running any tests",
+  "category": "test-gap",
+  "severity": "low",
+  "confidence": "high",
+  "triage": "test-gap",
+  "evidence": [
+    {
+      "path": "package.json",
+      "startLine": 11,
+      "endLine": 11,
+      "symbol": "test",
+      "quote": null
+    }
+  ],
+  "reasoning": "The script relies on Node's default test discovery, which exits successfully when it discovers zero tests. If the suite is omitted from a checkout or its files are renamed outside the discovery convention, a check that relies on the command's exit status still passes.",
+  "reproduction": "Run npm test in a copy of the package containing no files that match Node's test discovery rules. The command reports zero tests and exits successfully.",
+  "recommendation": "Pass a required test entry point to node --test or add a check that fails when the runner executes zero tests.",
+  "whyTestsDoNotAlreadyCoverThis": "No linked tests were included in the review. Tests discovered by this command cannot detect the empty-discovery case because their assertions never run.",
+  "suggestedRegressionTest": "Check that npm test exits nonzero when the required test entry point is absent and passes when a valid suite is present.",
+  "minimumFixScope": "Update the test script in package.json to require the suite entry point or enforce a nonzero test count.",
+  "status": "open",
+  "history": [],
+  "signature": "sig_feat-test-suite-84ae84a25a_3a58d8ed55",
+  "linkedPatchAttemptIds": [],
+  "createdByRunId": "20261209T123112-ae29e2",
+  "createdAt": "2026-12-09T12:31:29.909Z",
+  "updatedAt": "2026-12-09T12:31:29.909Z"
+}

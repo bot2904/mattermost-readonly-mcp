@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "featureId": "feat_library_d436d7f313",
+  "title": "Node package mattermost-readonly-mcp",
+  "summary": "Node package mattermost-readonly-mcp with package metadata and review context rooted at ..",
+  "kind": "library",
+  "source": "node-package",
+  "confidence": "medium",
+  "entrypoints": [
+    {
+      "path": "package.json",
+      "symbol": "mattermost-readonly-mcp",
+      "route": null,
+      "command": null
+    }
+  ],
+  "ownedFiles": [
+    {
+      "path": "package.json",
+      "reason": "package manifest"
+    }
+  ],
+  "contextFiles": [
+    {
+      "path": "README.md",
+      "reason": "package context"
+    },
+    {
+      "path": "src/auth.js",
+      "reason": "package source overview"
+    },
+    {
+      "path": "src/config.js",
+      "reason": "package source overview"
+    },
+    {
+      "path": "src/http.js",
+      "reason": "package source overview"
+    },
+    {
+      "path": "src/login.js",
+      "reason": "package source overview"
+    },
+    {
+      "path": "src/mattermost.js",
+      "reason": "package source overview"
+    },
+    {
+      "path": "src/server.js",
+      "reason": "package source overview"
+    },
+    {
+      "path": "test/http.test.js",
+      "reason": "package test"
+    },
+    {
+      "path": "test/prototype.test.js",
+      "reason": "package test"
+    }
+  ],
+  "tests": [],
+  "tags": [
+    "node",
+    "package",
+    "project:mattermost-readonly-mcp",
+    "project-root:."
+  ],
+  "trustBoundaries": [],
+  "status": "needs-fix",
+  "lock": null,
+  "findingIds": [
+    "fnd_sig-feat-library-d436d7f313-cd22_e1497de79a",
+    "fnd_sig-feat-library-d436d7f313-ce1d_d0684a931b",
+    "fnd_sig-feat-library-d436d7f313-db70_208e065ef2"
+  ],
+  "patchAttemptIds": [],
+  "analysisHistory": [
+    {
+      "runId": "20261209T122711-270b2d",
+      "kind": "review",
+      "summary": "3 finding(s); prompt=69865 bytes; approxTokens=17467; includedFiles=10; omittedFiles=0",
+      "provider": "codex",
+      "model": null,
+      "reasoningEffort": null,
+      "createdAt": "2026-12-09T12:27:55.998Z"
+    }
+  ],
+  "createdAt": "2026-12-09T12:26:18.183Z",
+  "updatedAt": "2026-12-09T12:27:55.998Z"
+}

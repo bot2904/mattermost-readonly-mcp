@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261209T122711-270b2d",
+  "command": "review",
+  "args": [
+    "review",
+    "--limit",
+    "3"
+  ],
+  "rootPath": "/Users/smore/projects/mattermost-mcp",
+  "headSha": "f28e581fe648a7ad89d274549c205c6bc1095df4",
+  "startedAt": "2026-12-09T12:27:11.371Z",
+  "finishedAt": "2026-12-09T12:27:58.113Z",
+  "status": "completed",
+  "claimedFeatureIds": [
+    "feat_config_7528cb5b98",
+    "feat_library_d436d7f313",
+    "feat_library_f8bf0b65a1"
+  ],
+  "findingIds": [
+    "fnd_sig-feat-library-d436d7f313-cd22_e1497de79a",
+    "fnd_sig-feat-library-d436d7f313-ce1d_d0684a931b",
+    "fnd_sig-feat-library-d436d7f313-db70_208e065ef2",
+    "fnd_sig-feat-library-f8bf0b65a1-ec01_cb25a72905",
+    "fnd_sig-feat-library-f8bf0b65a1-7672_6dd1cd85ef",
+    "fnd_sig-feat-library-f8bf0b65a1-1248_5900eedd21",
+    "fnd_sig-feat-library-f8bf0b65a1-7acc_9c80e9889a"
+  ],
+  "patchAttemptIds": [],
+  "errors": []
+}

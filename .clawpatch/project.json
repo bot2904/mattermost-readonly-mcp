@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "projectId": "prj_https-github-com-bot2904-matterm_be2dd4dd95",
+  "name": "mattermost-readonly-mcp",
+  "rootPath": "/Users/smore/projects/mattermost-mcp",
+  "git": {
+    "remoteUrl": "https://github.com/bot2904/mattermost-readonly-mcp.git",
+    "defaultBranch": null,
+    "currentBranch": "main",
+    "headSha": "f28e581fe648a7ad89d274549c205c6bc1095df4"
+  },
+  "detected": {
+    "languages": [
+      "javascript"
+    ],
+    "frameworks": [],
+    "packageManagers": [
+      "npm"
+    ],
+    "commands": {
+      "typecheck": null,
+      "lint": null,
+      "format": null,
+      "test": "npm run test"
+    }
+  },
+  "createdAt": "2026-12-09T12:26:14.041Z",
+  "updatedAt": "2026-12-09T12:26:14.041Z"
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "findingId": "fnd_sig-feat-library-f8bf0b65a1-7acc_9c80e9889a",
+  "featureId": "feat_library_f8bf0b65a1",
+  "title": "A timeout while reading the upstream body is reported as invalid JSON",
+  "category": "bug",
+  "severity": "low",
+  "confidence": "high",
+  "triage": "confirmed-bug",
+  "evidence": [
+    {
+      "path": "src/mattermost.js",
+      "startLine": 80,
+      "endLine": 90,
+      "symbol": "Mattermost.request",
+      "quote": null
+    },
+    {
+      "path": "src/mattermost.js",
+      "startLine": 117,
+      "endLine": 121,
+      "symbol": "Mattermost.get",
+      "quote": null
+    }
+  ],
+  "reasoning": "Fetch can resolve as soon as response headers arrive. If Mattermost sends HTTP 200 headers and then stalls while sending the body, the deadline can abort the subsequent body read. The JSON catch block classifies that failure as malformed JSON, which directs the operator toward the wrong cause.",
+  "reproduction": "Serve HTTP 200 and JSON headers from a test upstream, write the start of a JSON document, and stall past the request deadline. The tool reports that Mattermost did not return valid JSON.",
+  "recommendation": "Distinguish aborts and body-read failures from JSON syntax errors. Keep the existing invalid-JSON error for responses whose body was read successfully but could not be parsed.",
+  "whyTestsDoNotAlreadyCoverThis": "The linked tests return complete mock responses and do not simulate a body that fails after the headers arrive.",
+  "suggestedRegressionTest": "Simulate a successful response whose body stream aborts and assert that the resulting tool error identifies a timeout or interrupted read. Verify that malformed JSON still gets the existing parse error.",
+  "minimumFixScope": "Update upstream response error handling in Mattermost.get and retain access to the request signal if needed to identify the deadline.",
+  "status": "open",
+  "history": [],
+  "signature": "sig_feat-library-f8bf0b65a1_7acc6be73e",
+  "linkedPatchAttemptIds": [],
+  "createdByRunId": "20261209T122711-270b2d",
+  "createdAt": "2026-12-09T12:27:58.109Z",
+  "updatedAt": "2026-12-09T12:27:58.109Z"
+}

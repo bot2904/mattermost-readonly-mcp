@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261209T123137-3134c6",
+  "command": "review",
+  "args": [
+    "review",
+    "--limit",
+    "3"
+  ],
+  "rootPath": "/Users/smore/projects/mattermost-mcp",
+  "headSha": "f28e581fe648a7ad89d274549c205c6bc1095df4",
+  "startedAt": "2026-12-09T12:31:37.684Z",
+  "finishedAt": "2026-12-09T12:31:37.685Z",
+  "status": "completed",
+  "claimedFeatureIds": [],
+  "findingIds": [],
+  "patchAttemptIds": [],
+  "errors": []
+}

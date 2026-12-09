@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "findingId": "fnd_sig-feat-library-d436d7f313-cd22_e1497de79a",
+  "featureId": "feat_library_d436d7f313",
+  "title": "Concurrent SAML requests can invalidate a sign-in URL before it is used",
+  "category": "concurrency",
+  "severity": "medium",
+  "confidence": "high",
+  "triage": "confirmed-bug",
+  "evidence": [
+    {
+      "path": "src/auth.js",
+      "startLine": 37,
+      "endLine": 46,
+      "symbol": "LoginState.write",
+      "quote": null
+    },
+    {
+      "path": "src/auth.js",
+      "startLine": 50,
+      "endLine": 66,
+      "symbol": "LoginState.begin",
+      "quote": null
+    },
+    {
+      "path": "src/auth.js",
+      "startLine": 75,
+      "endLine": 81,
+      "symbol": "LoginState.complete",
+      "quote": null
+    },
+    {
+      "path": "src/mattermost.js",
+      "startLine": 64,
+      "endLine": 76,
+      "symbol": "Mattermost.authRequired",
+      "quote": null
+    },
+    {
+      "path": "src/login.js",
+      "startLine": 26,
+      "endLine": 32,
+      "symbol": null,
+      "quote": null
+    },
+    {
+      "path": "README.md",
+      "startLine": 90,
+      "endLine": 95,
+      "symbol": null,
+      "quote": null
+    }
+  ],
+  "reasoning": "The MCP server and login CLI can both observe that no valid challenge exists, generate different client tokens, and replace the same pending file. The atomic rename prevents partial writes, but both callers still return their own URL and only the last token remains valid. An operator who completes SAML using the other URL gets a callback mismatch and has to start over. Concurrent completion and renewal also leave a window in which a completion can remove a challenge it did not validate.",
+  "reproduction": "Start a tool call without a saved session while the operator starts the login CLI. If both processes read the pending state before either writes it, the two URLs differ and the callback for the overwritten challenge fails.",
+  "recommendation": "Coordinate pending challenge creation, renewal, and consumption across processes for each Mattermost origin. Concurrent callers should reuse the same valid token, and completion should consume only the challenge it validated.",
+  "whyTestsDoNotAlreadyCoverThis": "The handoff, expiry, and retry tests perform state transitions sequentially, including the HTTP renewal test that shares state with the server.",
+  "suggestedRegressionTest": "Use two processes with a shared temporary state directory and deterministic synchronization at the pending-state read. Assert that concurrent begin calls return the same URL and that completion cannot consume a replacement challenge.",
+  "minimumFixScope": "Update the pending challenge transitions in src/auth.js and add a cross-process regression test.",
+  "status": "fixed",
+  "history": [
+    {
+      "runId": "20261209T123609-9fa05b",
+      "kind": "revalidate",
+      "status": "fixed",
+      "note": null,
+      "reasoning": "All original evidence paths still exist. The MCP server and login CLI still call LoginState.begin(), but the relevant transitions have moved in src/auth.js and now share a per-origin filesystem lock. Concurrent begin calls reuse the same unexpired challenge, and complete validates and removes the challenge under that same lock before exchanging the token, so it cannot remove a concurrent replacement. Current test/auth.test.js contains cross-process regression tests for both races. The applied patch's expected npm validation exited 0; the earlier failed attempt ran no validation. No tests were rerun in this read-only review.",
+      "commands": [],
+      "createdAt": "2026-12-09T12:36:25.726Z"
+    }
+  ],
+  "signature": "sig_feat-library-d436d7f313_cd227dd5df",
+  "linkedPatchAttemptIds": [
+    "pat_fnd-sig-feat-library-d436d7f313-_0531995fba",
+    "pat_fnd-sig-feat-library-d436d7f313-_e6158516bf"
+  ],
+  "createdByRunId": "20261209T122711-270b2d",
+  "createdAt": "2026-12-09T12:27:55.995Z",
+  "updatedAt": "2026-12-09T12:36:25.726Z"
+}

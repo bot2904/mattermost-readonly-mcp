@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "findingId": "fnd_sig-feat-library-f8bf0b65a1-1248_5900eedd21",
+  "featureId": "feat_library_f8bf0b65a1",
+  "title": "Upstream response bodies are buffered without a size limit",
+  "category": "performance",
+  "severity": "medium",
+  "confidence": "high",
+  "triage": "risk",
+  "evidence": [
+    {
+      "path": "src/mattermost.js",
+      "startLine": 23,
+      "endLine": 38,
+      "symbol": "projectPosts",
+      "quote": null
+    },
+    {
+      "path": "src/mattermost.js",
+      "startLine": 93,
+      "endLine": 121,
+      "symbol": "Mattermost.get",
+      "quote": null
+    },
+    {
+      "path": "src/mattermost.js",
+      "startLine": 149,
+      "endLine": 164,
+      "symbol": "channelTools",
+      "quote": null
+    }
+  ],
+  "reasoning": "Every successful GET buffers and parses the complete upstream body before the tool can limit the output. The post count and message length limits apply after parsing. The users/me request also parses a body it immediately discards. A large response can consume substantial process memory and CPU, and concurrent calls multiply the cost. The request deadline limits elapsed time, so a large response that arrives quickly can still reach JSON parsing.",
+  "reproduction": null,
+  "recommendation": "Set a byte ceiling for successful upstream JSON responses and enforce it while reading the decoded body. Cancel the body when the ceiling is exceeded and return a clear tool error.",
+  "whyTestsDoNotAlreadyCoverThis": "The oversized-request test covers the incoming MCP request body. Successful upstream responses in the linked tests are small JSON fixtures.",
+  "suggestedRegressionTest": "Stream a mocked upstream response beyond the configured byte ceiling without a Content-Length header. Verify that the reader cancels the stream and reports a response-size error.",
+  "minimumFixScope": "Bound response consumption in Mattermost.get and cover the streaming limit with a mocked upstream response.",
+  "status": "open",
+  "history": [],
+  "signature": "sig_feat-library-f8bf0b65a1_124867350e",
+  "linkedPatchAttemptIds": [],
+  "createdByRunId": "20261209T122711-270b2d",
+  "createdAt": "2026-12-09T12:27:58.109Z",
+  "updatedAt": "2026-12-09T12:27:58.109Z"
+}

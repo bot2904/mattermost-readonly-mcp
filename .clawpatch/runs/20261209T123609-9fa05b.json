@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261209T123609-9fa05b",
+  "command": "revalidate",
+  "args": [
+    "revalidate",
+    "--finding",
+    "fnd_sig-feat-library-d436d7f313-cd22_e1497de79a",
+    "--provider",
+    "pi",
+    "--model",
+    "openai-codex/gpt-6.2-sol"
+  ],
+  "rootPath": "/workspace",
+  "headSha": "f28e581fe648a7ad89d274549c205c6bc1095df4",
+  "startedAt": "2026-12-09T12:36:09.616Z",
+  "finishedAt": "2026-12-09T12:36:26.010Z",
+  "status": "completed",
+  "claimedFeatureIds": [],
+  "findingIds": [
+    "fnd_sig-feat-library-d436d7f313-cd22_e1497de79a"
+  ],
+  "patchAttemptIds": [],
+  "errors": []
+}

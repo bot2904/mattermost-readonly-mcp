@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261209T123553-bfdaf8",
+  "command": "revalidate",
+  "args": [
+    "revalidate",
+    "--finding",
+    "fnd_sig-feat-library-d436d7f313-cd22_e1497de79a"
+  ],
+  "rootPath": "/workspace",
+  "headSha": "f28e581fe648a7ad89d274549c205c6bc1095df4",
+  "startedAt": "2026-12-09T12:35:53.410Z",
+  "finishedAt": "2026-12-09T12:35:53.424Z",
+  "status": "failed",
+  "claimedFeatureIds": [],
+  "findingIds": [
+    "fnd_sig-feat-library-d436d7f313-cd22_e1497de79a"
+  ],
+  "patchAttemptIds": [],
+  "errors": [
+    {
+      "message": "codex provider failed: spawn codex ENOENT",
+      "code": "provider-failure"
+    }
+  ]
+}

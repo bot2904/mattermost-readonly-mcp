@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "findingId": "fnd_sig-feat-library-d436d7f313-db70_208e065ef2",
+  "featureId": "feat_library_d436d7f313",
+  "title": "Port 80 rejects ordinary loopback HTTP requests by default",
+  "category": "bug",
+  "severity": "low",
+  "confidence": "high",
+  "triage": "confirmed-bug",
+  "evidence": [
+    {
+      "path": "src/http.js",
+      "startLine": 13,
+      "endLine": 32,
+      "symbol": "loadHttpConfig",
+      "quote": null
+    },
+    {
+      "path": "src/http.js",
+      "startLine": 57,
+      "endLine": 66,
+      "symbol": "createHttpServer",
+      "quote": null
+    },
+    {
+      "path": "README.md",
+      "startLine": 33,
+      "endLine": 42,
+      "symbol": null,
+      "quote": null
+    },
+    {
+      "path": "test/http.test.js",
+      "startLine": 37,
+      "endLine": 49,
+      "symbol": null,
+      "quote": null
+    }
+  ],
+  "reasoning": "The configuration accepts port 80 but includes only port-qualified loopback hosts in the default allowlist. HTTP clients normally omit the default port from the Host header, so an ordinary loopback request on port 80 gets a 403 unless the operator adds the bare hostname manually. The host check runs before routing, so this also affects the health endpoint.",
+  "reproduction": "With MCP_PORT=80 and MCP_ALLOWED_HOSTS unset, request http://127.0.0.1/healthz from a server bound to that port. The request sends Host: 127.0.0.1 and receives 403.",
+  "recommendation": "Include the bare loopback authorities in the default allowlist when MCP_PORT is 80. Preserve explicit host matching on other ports.",
+  "whyTestsDoNotAlreadyCoverThis": "The configuration test checks port 3000, and the HTTP integration tests add a port-qualified authority for an ephemeral port.",
+  "suggestedRegressionTest": "Load configuration for port 80 and verify that a health request with a bare loopback Host returns 204. Use an ephemeral listener with an explicit Host header to avoid binding to port 80 during the test.",
+  "minimumFixScope": "Adjust the loopback defaults in loadHttpConfig and add an HTTP regression test.",
+  "status": "open",
+  "history": [],
+  "signature": "sig_feat-library-d436d7f313_db706cbe71",
+  "linkedPatchAttemptIds": [],
+  "createdByRunId": "20261209T122711-270b2d",
+  "createdAt": "2026-12-09T12:27:55.996Z",
+  "updatedAt": "2026-12-09T12:27:55.996Z"
+}
