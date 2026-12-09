@@ -112,6 +112,7 @@ export const loginInstructions = (url) => [
   'Mattermost sign-in required.',
   `Open this URL in your browser: ${url}`,
   'Complete your SAML sign-in and any MFA. On the Mattermost completion page, dismiss the Open Mattermost dialog.',
-  'Copy the full HTTPS /login/desktop address from the browser address bar. In a local terminal in the prototype directory, run npm run login and paste it at the hidden prompt.',
+  'The server operator should copy the full HTTPS /login/desktop address from the browser address bar and paste it at the hidden prompt from npm run login, running on the MCP host or in its container.',
+  'All clients of this MCP server share the configured Mattermost identity.',
   'Do not paste the callback into chat, an MCP tool, or a command argument. After login, retry your original tool call.',
 ].join('\n');

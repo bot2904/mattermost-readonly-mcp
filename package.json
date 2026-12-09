@@ -5,7 +5,8 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node src/http.js",
+    "start:stdio": "node src/server.js",
     "login": "node src/login.js",
     "test": "node --test"
   },

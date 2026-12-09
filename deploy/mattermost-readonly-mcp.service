@@ -1,0 +1,34 @@
+[Unit]
+Description=Read-only Mattermost MCP (Streamable HTTP)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=mattermost-mcp
+Group=mattermost-mcp
+WorkingDirectory=/opt/mattermost-readonly-mcp
+StateDirectory=mattermost-readonly-mcp
+StateDirectoryMode=0700
+Environment=NODE_ENV=production
+Environment=MM_STATE_DIR=/var/lib/mattermost-readonly-mcp
+EnvironmentFile=/etc/mattermost-readonly-mcp.env
+ExecStart=node /opt/mattermost-readonly-mcp/src/http.js
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=35s
+UMask=0077
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
