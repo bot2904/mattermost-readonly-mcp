@@ -1,0 +1,117 @@
+import {createHash, randomBytes, timingSafeEqual} from 'node:crypto';
+import {lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+
+const challengeTimeoutMs = 15 * 60 * 1000;
+const clientTokenPattern = /^[a-f0-9]{64}$/;
+const serverTokenPattern = /^[A-Za-z0-9]{64}$/;
+const sessionTokenPattern = /^[A-Za-z0-9._~+/-]+=*$/;
+
+export class LoginState {
+  constructor({origin, stateDir}, now = Date.now) {
+    this.origin = origin;
+    this.now = now;
+    this.dir = join(stateDir, createHash('sha256').update(origin).digest('hex'));
+  }
+
+  checkPrivate(path, isDirectory) {
+    const stat = lstatSync(path);
+    if (!(isDirectory ? stat.isDirectory() : stat.isFile()) ||
+        (process.platform !== 'win32' && ((stat.mode & 0o077) || stat.uid !== process.getuid()))) {
+      throw new Error('Mattermost login state must be private and owned by the current user.');
+    }
+  }
+
+  read(name) {
+    const path = join(this.dir, name);
+    try {
+      this.checkPrivate(this.dir, true);
+      this.checkPrivate(path, false);
+      return readFileSync(path, 'utf8');
+    } catch (error) {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    }
+  }
+
+  write(name, value) {
+    mkdirSync(this.dir, {recursive: true, mode: 0o700});
+    this.checkPrivate(this.dir, true);
+    const tmp = mkdtempSync(join(this.dir, '.write-'));
+    try {
+      const file = join(tmp, 'state');
+      writeFileSync(file, value, {mode: 0o600, flag: 'wx'});
+      renameSync(file, join(this.dir, name));
+    } finally {
+      rmSync(tmp, {recursive: true, force: true});
+    }
+  }
+
+  pending() {
+    const raw = this.read('pending.json');
+    if (!raw) return null;
+    const value = JSON.parse(raw);
+    return value && typeof value.clientToken === 'string' && clientTokenPattern.test(value.clientToken) &&
+      Number.isFinite(value.expiresAt) && value.expiresAt > this.now() ? value : null;
+  }
+
+  begin() {
+    let pending = this.pending();
+    if (!pending) {
+      pending = {clientToken: randomBytes(32).toString('hex'), expiresAt: this.now() + challengeTimeoutMs};
+      this.write('pending.json', JSON.stringify(pending));
+    }
+    const url = new URL('/login/sso/saml', this.origin);
+    url.searchParams.set('desktop_token', pending.clientToken);
+    return url.href;
+  }
+
+  session() {
+    const token = this.read('session');
+    if (token && !sessionTokenPattern.test(token)) throw new Error('Invalid local Mattermost session.');
+    return token;
+  }
+
+  async complete(callback, exchange) {
+    const pending = this.pending();
+    if (!pending) throw new Error('No current login request. Start again with npm run login.');
+    const serverToken = parseCallback(callback, this.origin, pending.clientToken);
+    // Consume this local attempt before exchanging it, even if it fails.
+    rmSync(join(this.dir, 'pending.json'));
+    const session = await exchange(serverToken);
+    if (typeof session !== 'string' || !sessionTokenPattern.test(session)) {
+      throw new Error('Mattermost did not return a usable session token.');
+    }
+    this.write('session', session);
+  }
+}
+
+export function parseCallback(value, origin, expectedClientToken) {
+  let url;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    throw new Error('Paste the complete HTTPS callback address from your browser.');
+  }
+  if (url.protocol !== 'https:' || url.origin !== origin || url.username || url.password || url.pathname !== '/login/desktop' || url.hash) {
+    throw new Error('This is not a desktop login callback for the configured Mattermost server.');
+  }
+  const serverTokens = url.searchParams.getAll('server_token');
+  const clientTokens = url.searchParams.getAll('client_token');
+  if (serverTokens.length !== 1 || clientTokens.length !== 1 || !serverTokenPattern.test(serverTokens[0]) ||
+      !clientTokenPattern.test(clientTokens[0])) {
+    throw new Error('The desktop callback does not contain a valid login handoff.');
+  }
+  if (!timingSafeEqual(Buffer.from(clientTokens[0]), Buffer.from(expectedClientToken))) {
+    throw new Error('The callback does not match this login request. Open the most recent sign-in URL.');
+  }
+  return serverTokens[0];
+}
+
+export const loginInstructions = (url) => [
+  'Mattermost sign-in required.',
+  `Open this URL in your browser: ${url}`,
+  'Complete your SAML sign-in and any MFA. On the Mattermost completion page, dismiss the Open Mattermost dialog.',
+  'Copy the full HTTPS /login/desktop address from the browser address bar. In a local terminal in the prototype directory, run npm run login and paste it at the hidden prompt.',
+  'Do not paste the callback into chat, an MCP tool, or a command argument. After login, retry your original tool call.',
+].join('\n');
