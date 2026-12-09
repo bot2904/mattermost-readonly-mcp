@@ -39,6 +39,19 @@ function projectPosts(value, channelId, limit, rootId) {
   });
 }
 
+const redirects = new Set([301, 302, 303, 307, 308]);
+
+function isLoginRedirect(response, origin) {
+  const location = response.headers.get('Location');
+  if (!location) return false;
+  try {
+    const url = new URL(location, response.url || origin);
+    return url.protocol === 'https:' && url.origin === origin && ['/login', '/login/sso/saml', '/login/desktop'].includes(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
 const loginStateHelp = 'Ask the server operator to check MM_STATE_DIR and its ownership and permissions, then run npm run login as the service user.';
 
 export class Mattermost {
@@ -54,7 +67,9 @@ export class Mattermost {
     }
     const reason = status === 401
       ? 'The saved Mattermost SSO session has expired or been revoked (upstream HTTP 401).'
-      : 'No Mattermost SSO session is saved for this server.';
+      : status
+        ? `Mattermost redirected the API request to sign-in (upstream HTTP ${status}). The saved SSO session may have expired.`
+        : 'No Mattermost SSO session is saved for this server.';
     try {
       return new ToolError(loginInstructions(reason, this.state.begin()));
     } catch {
@@ -66,7 +81,8 @@ export class Mattermost {
     try {
       return await this.fetch(new URL(path, this.config.origin), {
         ...options,
-        redirect: 'error',
+        // Inspect GET redirects for a sign-in response without ever forwarding credentials.
+        redirect: options.method === 'GET' ? 'manual' : 'error',
         signal: AbortSignal.timeout(12_000),
       });
     } catch {
@@ -89,6 +105,10 @@ export class Mattermost {
     if (!res.ok) {
       await res.body?.cancel().catch(() => {});
       if (res.status === 401) throw this.authRequired(res.status);
+      if (redirects.has(res.status)) {
+        if (isLoginRedirect(res, this.config.origin)) throw this.authRequired(res.status);
+        throw new ToolError(`Mattermost returned an unexpected redirect (upstream HTTP ${res.status}). It was not followed. Ask the server operator to check MM_URL and the reverse proxy's API authentication settings.`);
+      }
       if (res.status === 403 || res.status === 404) {
         throw new ToolError('Mattermost resource not found or not accessible. Check that the configured Mattermost identity has permission to read it.');
       }

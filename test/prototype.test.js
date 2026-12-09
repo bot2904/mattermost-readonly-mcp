@@ -71,7 +71,7 @@ test('stdio-compatible MCP surface lists only the configured tools and rejects o
     assert.equal(url.origin, origin);
     assert.equal(opts.headers.Authorization, 'Bearer test-pat');
     assert.equal(opts.method, 'GET');
-    assert.equal(opts.redirect, 'error');
+    assert.equal(opts.redirect, 'manual');
     paths.push(url.pathname + url.search);
     switch (url.pathname) {
       case '/api/v4/users/me': return Response.json({id: 'not sent to MCP'});
@@ -218,13 +218,13 @@ test('a rejected bot token or PAT instructs the operator to replace MM_TOKEN, no
   assert.equal(state.pending(), null);
 });
 
-test('permission errors do not offer reauthentication', async (t) => {
+test('only same-origin login redirects offer reauthentication; permission errors do not', async (t) => {
   const {connection, state} = stateFor(t);
   await state.complete(callbackFor(state.begin()).href, async () => savedSession);
   let upstream;
   const client = await usingMcp(t, connection, (url, opts) => {
     assert.equal(url.origin, origin);
-    assert.equal(opts.redirect, 'error');
+    assert.equal(opts.redirect, 'manual');
     assert.equal(opts.headers.Authorization, `Bearer ${savedSession}`);
     return upstream;
   });
@@ -235,7 +235,18 @@ test('permission errors do not offer reauthentication', async (t) => {
     assert.match(body(result), /permission to read it/);
     assert.doesNotMatch(body(result), /desktop_token=|npm run login/);
   }
+  for (const location of ['/other', 'https://other.example.test/login?token=private']) {
+    upstream = new Response(null, {status: 302, headers: {Location: location}});
+    const result = await call(client, 'list_channels');
+    assert.match(body(result), /unexpected redirect.*was not followed/);
+    assert.doesNotMatch(body(result), /private|other\.example|desktop_token=/);
+  }
   assert.equal(state.pending(), null);
+  upstream = new Response(null, {status: 302, headers: {Location: '/login?token=private'}});
+  const result = await call(client, 'list_channels');
+  assert.match(body(result), /redirected the API request to sign-in.*SSO session may have expired/);
+  assert.ok(body(result).includes(state.begin()));
+  assert.doesNotMatch(body(result), /token=private/);
 });
 
 test('an expired or used Desktop handoff tells the operator to get a new URL', async (t) => {
