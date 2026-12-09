@@ -98,6 +98,8 @@ This uses the [Mattermost Desktop login flow in 11.5.1](https://github.com/matte
 
 To switch from `MM_TOKEN` to SAML, unset `MM_TOKEN` on the server and restart it. For SAML, the login command needs the server's `MM_URL` and `MM_STATE_DIR`, not the MCP bearer token or channel list.
 
+If a tool reports that the **saved SSO session expired or was revoked**, the server operator should run the login command as the same service user (or in the running container) and then retry the tool. There is no need to restart MCP or change `MCP_AUTH_TOKEN`. If the tool instead reports that **`MM_TOKEN` was rejected**, replace the upstream bot token or PAT and restart the service. An HTTP `401` from the MCP endpoint itself (rather than a tool error) means the client should check its `MCP_AUTH_TOKEN`.
+
 ## Scope and testing
 
 All content calls are GETs to fixed REST endpoints. The desktop-token POST is only in the local login command, not exposed to MCP. Channel reads are checked before the request. Thread reads resolve the post first, check its channel before fetching the thread, and verify that the response contains only posts from that channel and thread. The server does not expose search, files, raw API requests, status changes, or mark-as-read operations. It omits arbitrary post metadata and truncates long messages.

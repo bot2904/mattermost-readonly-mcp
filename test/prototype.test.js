@@ -124,6 +124,7 @@ test('missing or expired credentials prompt for Desktop SAML; no MCP restart is 
   });
   const unauth = await call(client, 'list_channels');
   assert.equal(unauth.isError, true);
+  assert.match(body(unauth), /^No Mattermost SSO session is saved/);
   assert.equal(requests, 0);
   const loginUrl = state.begin();
   assert.match(body(unauth), /npm run login/);
@@ -146,6 +147,9 @@ test('missing or expired credentials prompt for Desktop SAML; no MCP restart is 
   authenticated = false;
   const stale = await call(client, 'list_channels');
   assert.equal(stale.isError, true);
+  assert.match(body(stale), /SSO session has expired or been revoked \(upstream HTTP 401\)/);
+  assert.match(body(stale), /the same MM_URL and MM_STATE_DIR/);
+  assert.match(body(stale), /No MCP restart is needed/);
   assert.notEqual(state.begin(), loginUrl);
   assert.ok(body(stale).includes(state.begin()));
   assert.doesNotMatch(body(stale), /Do not return|simulated-session-token/);
@@ -199,4 +203,48 @@ test('real stdio server returns a sign-in URL without writing non-protocol outpu
   const result = await call(client, 'list_channels');
   assert.equal(result.isError, true);
   assert.ok(body(result).includes(`${origin}/login/sso/saml?desktop_token=`));
+});
+
+test('a rejected bot token or PAT instructs the operator to replace MM_TOKEN, not sign in via SAML', async (t) => {
+  const {connection, state} = stateFor(t);
+  const token = 'secret-bot-token';
+  const client = await usingMcp(t, {...connection, token}, () => new Response('private API response', {status: 401}));
+  const result = await call(client, 'list_channels');
+  assert.equal(result.isError, true);
+  assert.match(body(result), /MM_TOKEN \(upstream HTTP 401\)/);
+  assert.match(body(result), /replace.*restart/);
+  assert.match(body(result), /separate from MCP_AUTH_TOKEN/);
+  assert.doesNotMatch(body(result), /secret-bot-token|private API response|desktop_token=/);
+  assert.equal(state.pending(), null);
+});
+
+test('permission errors do not offer reauthentication', async (t) => {
+  const {connection, state} = stateFor(t);
+  await state.complete(callbackFor(state.begin()).href, async () => savedSession);
+  let upstream;
+  const client = await usingMcp(t, connection, (url, opts) => {
+    assert.equal(url.origin, origin);
+    assert.equal(opts.redirect, 'error');
+    assert.equal(opts.headers.Authorization, `Bearer ${savedSession}`);
+    return upstream;
+  });
+  for (const status of [403, 404]) {
+    upstream = new Response(null, {status});
+    const result = await call(client, 'read_channel', {channel_id: allowed});
+    assert.equal(result.isError, true);
+    assert.match(body(result), /permission to read it/);
+    assert.doesNotMatch(body(result), /desktop_token=|npm run login/);
+  }
+  assert.equal(state.pending(), null);
+});
+
+test('an expired or used Desktop handoff tells the operator to get a new URL', async (t) => {
+  const {connection, state} = stateFor(t);
+  const api = new Mattermost(connection, state, () => new Response('private API response', {status: 401}));
+  await assert.rejects(api.exchangeDesktopToken(handoffToken), (error) => {
+    assert.match(error.message, /callback may have expired or already been used/);
+    assert.match(error.message, /npm run login again and use the new sign-in URL/);
+    assert.doesNotMatch(error.message, /private API response/);
+    return true;
+  });
 });

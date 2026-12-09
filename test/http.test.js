@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
+import {mkdtempSync, rmSync} from 'node:fs';
 import {request} from 'node:http';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {test} from 'node:test';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {LoginState} from '../src/auth.js';
 import {createHttpServer, loadHttpConfig} from '../src/http.js';
 
 const token = 'a'.repeat(64);
@@ -12,10 +16,10 @@ const auth = {Authorization: `Bearer ${token}`};
 const rpcHeaders = {...auth, Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json'};
 const call = (id, method, params) => JSON.stringify({jsonrpc: '2.0', id, method, params});
 
-async function start(t, fetchImpl) {
+async function start(t, fetchImpl, connection = {origin: 'https://mattermost.example.test', token: 'upstream-token', stateDir: '/unused-for-this-test'}) {
   const config = loadHttpConfig({MCP_AUTH_TOKEN: token, MCP_ALLOWED_ORIGINS: 'https://mcp.example.test'});
   const server = createHttpServer(config, {
-    connection: {origin: 'https://mattermost.example.test', token: 'upstream-token', stateDir: '/unused-for-this-test'},
+    connection,
     channels: new Map([[channelId, 'Test channel']]),
     fetchImpl,
   });
@@ -99,4 +103,36 @@ test('SDK client initializes, discovers tools, and reads through the HTTP endpoi
   const result = await client.callTool({name: 'list_channels'});
   assert.deepEqual(JSON.parse(result.content[0].text), {channels: [{channel_id: channelId, label: 'Test channel'}]});
   assert.deepEqual(requests, ['https://mattermost.example.test/api/v4/users/me']);
+});
+
+test('upstream session expiry is a tool error over HTTP and the same client can retry after renewal', async (t) => {
+  const stateDir = mkdtempSync(join(tmpdir(), 'mattermost-http-test-'));
+  t.after(() => rmSync(stateDir, {recursive: true, force: true}));
+  const connection = {origin: 'https://mattermost.example.test', token: null, stateDir};
+  const login = new LoginState(connection);
+  async function saveSession(token) {
+    const url = new URL('/login/desktop', connection.origin);
+    url.searchParams.set('client_token', new URL(login.begin()).searchParams.get('desktop_token'));
+    url.searchParams.set('server_token', 'x'.repeat(64));
+    await login.complete(url.href, async () => token);
+  }
+  await saveSession('old-session');
+  const url = await start(t, (_url, {headers}) => {
+    if (headers.Authorization === 'Bearer old-session') return new Response('upstream details', {status: 401});
+    assert.equal(headers.Authorization, 'Bearer renewed-session');
+    return Response.json({id: 'ignored'});
+  }, connection);
+  const transport = new StreamableHTTPClientTransport(new URL(`${url}/mcp`), {requestInit: {headers: auth}});
+  const client = new Client({name: 'http-renewal-test', version: '1.0.0'});
+  t.after(() => client.close());
+  await client.connect(transport);
+  const result = await client.callTool({name: 'list_channels'});
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /expired or been revoked/);
+  assert.match(result.content[0].text, /not an MCP client authentication error/);
+  assert.ok(result.content[0].text.includes(login.begin()));
+  assert.doesNotMatch(result.content[0].text, /old-session|upstream details/);
+  await saveSession('renewed-session');
+  const retried = await client.callTool({name: 'list_channels'});
+  assert.deepEqual(JSON.parse(retried.content[0].text), {channels: [{channel_id: channelId, label: 'Test channel'}]});
 });

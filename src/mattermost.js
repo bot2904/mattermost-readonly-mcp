@@ -39,6 +39,8 @@ function projectPosts(value, channelId, limit, rootId) {
   });
 }
 
+const loginStateHelp = 'Ask the server operator to check MM_STATE_DIR and its ownership and permissions, then run npm run login as the service user.';
+
 export class Mattermost {
   constructor(config, loginState, fetchImpl = globalThis.fetch) {
     this.config = config;
@@ -46,9 +48,18 @@ export class Mattermost {
     this.fetch = fetchImpl;
   }
 
-  authRequired() {
-    if (this.config.token) return new ToolError('Mattermost rejected MM_TOKEN. Replace it, or unset it and restart to use SAML sign-in.');
-    return new ToolError(loginInstructions(this.state.begin()));
+  authRequired(status) {
+    if (this.config.token) {
+      return new ToolError(`Mattermost did not accept the configured MM_TOKEN (upstream HTTP ${status}). Ask the server operator to verify or replace the Mattermost bot token or PAT, then restart the MCP server. This is separate from MCP_AUTH_TOKEN. To use SAML instead, unset MM_TOKEN, restart, and run npm run login.`);
+    }
+    const reason = status === 401
+      ? 'The saved Mattermost SSO session has expired or been revoked (upstream HTTP 401).'
+      : 'No Mattermost SSO session is saved for this server.';
+    try {
+      return new ToolError(loginInstructions(reason, this.state.begin()));
+    } catch {
+      return new ToolError(`${reason} Could not prepare the SAML sign-in URL. ${loginStateHelp}`);
+    }
   }
 
   async request(path, options) {
@@ -64,16 +75,23 @@ export class Mattermost {
   }
 
   async get(path, query) {
-    const token = this.config.token ?? this.state.session();
+    let token;
+    try {
+      token = this.config.token ?? this.state.session();
+    } catch {
+      throw new ToolError(`Could not read the saved Mattermost SSO session. ${loginStateHelp}`);
+    }
     if (!token) throw this.authRequired();
     const suffix = query ? `?${new URLSearchParams(query)}` : '';
     const res = await this.request(`${path}${suffix}`, {
       method: 'GET', headers: {Accept: 'application/json', Authorization: `Bearer ${token}`},
     });
     if (!res.ok) {
-      await res.body?.cancel();
-      if (res.status === 401) throw this.authRequired();
-      if (res.status === 403 || res.status === 404) throw new ToolError('Mattermost resource not found or not accessible.');
+      await res.body?.cancel().catch(() => {});
+      if (res.status === 401) throw this.authRequired(res.status);
+      if (res.status === 403 || res.status === 404) {
+        throw new ToolError('Mattermost resource not found or not accessible. Check that the configured Mattermost identity has permission to read it.');
+      }
       throw new ToolError(`Mattermost API returned HTTP ${res.status}.`);
     }
     try {
@@ -90,8 +108,11 @@ export class Mattermost {
       body: JSON.stringify({token: serverToken, device_id: ''}),
     });
     if (!response.ok) {
-      await response.body?.cancel();
-      throw new ToolError(`Mattermost rejected the desktop handoff (HTTP ${response.status}). Start sign-in again.`);
+      await response.body?.cancel().catch(() => {});
+      if (response.status === 401) {
+        throw new ToolError('Mattermost rejected the desktop handoff (HTTP 401). The callback may have expired or already been used. Run npm run login again and use the new sign-in URL.');
+      }
+      throw new ToolError(`Mattermost rejected the desktop handoff (HTTP ${response.status}). Run npm run login again, or ask the Mattermost administrator if the error persists.`);
     }
     const session = response.headers.get('Token') ?? response.headers.getSetCookie()
       .map((cookie) => /^MMAUTHTOKEN=([^;]+)/.exec(cookie)?.[1]).find(Boolean);

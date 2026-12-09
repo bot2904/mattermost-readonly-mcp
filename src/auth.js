@@ -108,11 +108,11 @@ export function parseCallback(value, origin, expectedClientToken) {
   return serverTokens[0];
 }
 
-export const loginInstructions = (url) => [
-  'Mattermost sign-in required.',
-  `Open this URL in your browser: ${url}`,
-  'Complete your SAML sign-in and any MFA. On the Mattermost completion page, dismiss the Open Mattermost dialog.',
-  'The server operator should copy the full HTTPS /login/desktop address from the browser address bar and paste it at the hidden prompt from npm run login, running on the MCP host or in its container.',
-  'All clients of this MCP server share the configured Mattermost identity.',
-  'Do not paste the callback into chat, an MCP tool, or a command argument. After login, retry your original tool call.',
+export const loginInstructions = (reason, url) => [
+  reason,
+  'This is a Mattermost sign-in issue, not an MCP client authentication error. All clients share the Mattermost session; ask the server operator to sign in again.',
+  '1. Run npm run login on the MCP host as the service user, with the same MM_URL and MM_STATE_DIR as the server. In Docker, run docker exec -it <container> npm run login.',
+  `2. Open this SAML sign-in URL (or the latest URL printed by the login command): ${url}`,
+  '3. Complete SAML sign-in and any MFA. Dismiss the Open Mattermost dialog, then copy the full HTTPS /login/desktop address and paste it at the hidden terminal prompt. Never paste the callback into chat, an MCP tool, or a command argument.',
+  '4. When the login command says the session is saved, retry the tool call. No MCP restart is needed.',
 ].join('\n');
