@@ -104,19 +104,25 @@ export class LoginState {
   }
 
   async complete(callback, exchange) {
-    const serverToken = this.#withPendingLock(() => {
+    const {serverToken, generation} = this.#withPendingLock(() => {
       const pending = this.pending();
       if (!pending) throw new Error('No current login request. Start again with npm run login.');
       const token = parseCallback(callback, this.origin, pending.clientToken);
-      // Consume this local attempt before exchanging it, even if it fails.
-      rmSync(join(this.dir, 'pending.json'));
-      return token;
+      // Consume the challenge and atomically record which exchange is newest.
+      renameSync(join(this.dir, 'pending.json'), join(this.dir, 'consumed.json'));
+      return {serverToken: token, generation: pending.clientToken};
     });
     const session = await exchange(serverToken);
     if (typeof session !== 'string' || !sessionTokenPattern.test(session)) {
       throw new Error('Mattermost did not return a usable session token.');
     }
-    this.write('session', session);
+    this.#withPendingLock(() => {
+      const latest = JSON.parse(this.read('consumed.json') ?? 'null');
+      if (latest?.clientToken !== generation) {
+        throw new Error('This login attempt was superseded by a newer one. If you still need to sign in, run npm run login again.');
+      }
+      this.write('session', session);
+    });
   }
 }
 

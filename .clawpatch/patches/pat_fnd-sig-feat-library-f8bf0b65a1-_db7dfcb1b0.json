@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "patchAttemptId": "pat_fnd-sig-feat-library-f8bf0b65a1-_db7dfcb1b0",
+  "findingIds": [
+    "fnd_sig-feat-library-f8bf0b65a1-ec01_cb25a72905"
+  ],
+  "featureIds": [
+    "feat_library_f8bf0b65a1"
+  ],
+  "status": "applied",
+  "plan": "Concurrent sign-ins still share one active URL, and an older token exchange can no longer overwrite a newer session. All 19 tests passed.",
+  "filesChanged": [
+    "src/auth.js",
+    "test/auth.test.js"
+  ],
+  "commandsRun": [
+    {
+      "command": "npm run test",
+      "cwd": "/workspace",
+      "exitCode": 0,
+      "durationMs": 484,
+      "stdout": "\n> mattermost-readonly-mcp@0.1.0 test\n> node --test\n\n✔ concurrent begins reuse the same pending login URL (36.120209ms)\n✔ completing a challenge does not consume a concurrent renewal (33.357167ms)\n✔ an older exchange cannot overwrite a newer session (2.007292ms)\n✔ HTTP defaults to loopback and requires a distinct bearer token (1.244333ms)\n✔ HTTP rejects unauthenticated, wrong-host, wrong-origin and oversized requests (32.645583ms)\n✔ authenticated POST streams SSE without issuing a session ID (13.295875ms)\n✔ SDK client initializes, discovers tools, and reads through the HTTP endpoint (16.891666ms)\n✔ upstream session expiry is a tool error over HTTP and the same client can retry after renewal (14.199667ms)\n✔ configuration rejects empty allowlists, invalid IDs, and insecure origins (1.973042ms)\n✔ stdio-compatible MCP surface lists only the configured tools and rejects out-of-scope reads (28.736583ms)\n✔ both read tools reject foreign posts anywhere in an upstream post map (2.457833ms)\n✔ missing or expired credentials prompt for Desktop SAML; no MCP restart is needed (5.356375ms)\n✔ callback validates origin, path, nonce, duplicates and expiry before exchanging (2.771625ms)\n✔ rejects storage with permissions that expose the local session to other users (1.643792ms)\n✔ uses the Mattermost-specific cookie if a proxy strips the login response token header (0.536625ms)\n✔ real stdio server returns a sign-in URL without writing non-protocol output to stdout (132.983083ms)\n✔ a rejected bot token or PAT instructs the operator to replace MM_TOKEN, not sign in via SAML (1.618875ms)\n✔ only same-origin login redirects offer reauthentication; permission errors do not (2.690167ms)\n✔ an expired or used Desktop handoff tells the operator to get a new URL (0.262208ms)\nℹ tests 19\nℹ suites 0\nℹ pass 19\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 387.629042\n",
+      "stderr": ""
+    }
+  ],
+  "testResults": [
+    {
+      "command": "npm run test",
+      "cwd": "/workspace",
+      "exitCode": 0,
+      "durationMs": 484,
+      "stdout": "\n> mattermost-readonly-mcp@0.1.0 test\n> node --test\n\n✔ concurrent begins reuse the same pending login URL (36.120209ms)\n✔ completing a challenge does not consume a concurrent renewal (33.357167ms)\n✔ an older exchange cannot overwrite a newer session (2.007292ms)\n✔ HTTP defaults to loopback and requires a distinct bearer token (1.244333ms)\n✔ HTTP rejects unauthenticated, wrong-host, wrong-origin and oversized requests (32.645583ms)\n✔ authenticated POST streams SSE without issuing a session ID (13.295875ms)\n✔ SDK client initializes, discovers tools, and reads through the HTTP endpoint (16.891666ms)\n✔ upstream session expiry is a tool error over HTTP and the same client can retry after renewal (14.199667ms)\n✔ configuration rejects empty allowlists, invalid IDs, and insecure origins (1.973042ms)\n✔ stdio-compatible MCP surface lists only the configured tools and rejects out-of-scope reads (28.736583ms)\n✔ both read tools reject foreign posts anywhere in an upstream post map (2.457833ms)\n✔ missing or expired credentials prompt for Desktop SAML; no MCP restart is needed (5.356375ms)\n✔ callback validates origin, path, nonce, duplicates and expiry before exchanging (2.771625ms)\n✔ rejects storage with permissions that expose the local session to other users (1.643792ms)\n✔ uses the Mattermost-specific cookie if a proxy strips the login response token header (0.536625ms)\n✔ real stdio server returns a sign-in URL without writing non-protocol output to stdout (132.983083ms)\n✔ a rejected bot token or PAT instructs the operator to replace MM_TOKEN, not sign in via SAML (1.618875ms)\n✔ only same-origin login redirects offer reauthentication; permission errors do not (2.690167ms)\n✔ an expired or used Desktop handoff tells the operator to get a new URL (0.262208ms)\nℹ tests 19\nℹ suites 0\nℹ pass 19\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 387.629042\n",
+      "stderr": ""
+    }
+  ],
+  "provider": {
+    "name": "pi",
+    "model": "openai-codex/gpt-6.2-sol",
+    "reasoningEffort": null,
+    "requestId": null,
+    "startedAt": "2026-12-09T12:40:25.890Z",
+    "finishedAt": "2026-12-09T12:41:30.334Z"
+  },
+  "git": {
+    "baseSha": "318ba932edff4dd5b91ca38c653104894c08da78",
+    "commitSha": null,
+    "branchName": "main",
+    "prUrl": null
+  },
+  "createdAt": "2026-12-09T12:40:25.886Z",
+  "updatedAt": "2026-12-09T12:41:30.334Z"
+}

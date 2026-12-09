@@ -14,6 +14,13 @@ function connectionFor(t) {
   return {stateDir, origin: 'https://mattermost.example.test'};
 }
 
+function callbackFor(loginUrl) {
+  const callback = new URL('/login/desktop', loginUrl);
+  callback.searchParams.set('client_token', new URL(loginUrl).searchParams.get('desktop_token'));
+  callback.searchParams.set('server_token', 'x'.repeat(64));
+  return callback.href;
+}
+
 async function beginDuringPendingRead(t, connection, state, callback = '') {
   const release = join(connection.stateDir, 'release');
   const child = spawn(process.execPath, ['--input-type=module', '-e', `
@@ -73,12 +80,23 @@ test('completing a challenge does not consume a concurrent renewal', async (t) =
   const connection = connectionFor(t);
   const state = new LoginState(connection, () => 0);
   const original = state.begin();
-  const callback = new URL('/login/desktop', connection.origin);
-  callback.searchParams.set('client_token', new URL(original).searchParams.get('desktop_token'));
-  callback.searchParams.set('server_token', 'x'.repeat(64));
   const renewing = new LoginState(connection, () => 16 * 60_000);
-  const {url} = await beginDuringPendingRead(t, connection, renewing, callback.href);
+  const {url} = await beginDuringPendingRead(t, connection, renewing, callbackFor(original));
   assert.equal(state.session(), 'saved-session');
   assert.notEqual(url, original);
   assert.equal(renewing.pending()?.clientToken, new URL(url).searchParams.get('desktop_token'));
+});
+
+test('an older exchange cannot overwrite a newer session', async (t) => {
+  const connection = connectionFor(t);
+  const older = new LoginState(connection);
+  const newer = new LoginState(connection);
+  const {promise, resolve} = Promise.withResolvers();
+  const olderCompletion = older.complete(callbackFor(older.begin()), () => promise);
+
+  await newer.complete(callbackFor(newer.begin()), async () => 'newer-session');
+  resolve('older-session');
+
+  await assert.rejects(olderCompletion, /superseded/);
+  assert.equal(older.session(), 'newer-session');
 });
